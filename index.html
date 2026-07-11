@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Artigo Científico — ferramenta offline</title>
+<style>
+  :root{
+    --bg:#f5f6f4;
+    --bg-elev:#ffffff;
+    --bg-soft:#eef1ef;
+    --text:#1e2a28;
+    --text-dim:#5b6763;
+    --border:#d8ddd9;
+    --brand:#0f5e59;
+    --brand-dark:#0b4642;
+    --brand-soft:#e3efed;
+    --warn:#9a5b0a;
+    --warn-soft:#fbeedd;
+    --danger:#a3271f;
+    --danger-soft:#fbe8e6;
+    --ok:#1f6f3f;
+    --ok-soft:#e6f3ea;
+    --radius:10px;
+    --shadow:0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+    font-size:16px;
+  }
+  [data-theme="dark"]{
+    --bg:#151a19;
+    --bg-elev:#1e2523;
+    --bg-soft:#232b29;
+    --text:#e7ece9;
+    --text-dim:#a3b0ab;
+    --border:#354039;
+    --brand:#3fa393;
+    --brand-dark:#2f8072;
+    --brand-soft:#1f3330;
+    --warn:#d69a4c;
+    --warn-soft:#3a2c17;
+    --danger:#e18178;
+    --danger-soft:#3a201d;
+    --ok:#6fbf8c;
+    --ok-soft:#1c3327;
+    --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    line-height:1.5;
+  }
+  h1,h2,h3,h4{font-family:Georgia,"Times New Roman",serif; line-height:1.25; margin:.2em 0 .5em;}
+  a{color:var(--brand);}
+  button{
+    font-family:inherit; font-size:.95rem; cursor:pointer;
+    border-radius:8px; border:1px solid var(--border);
+    background:var(--bg-elev); color:var(--text); padding:.55em 1em;
+    transition:background .15s,border-color .15s;
+  }
+  button:hover{border-color:var(--brand);}
+  button:disabled{opacity:.5; cursor:not-allowed;}
+  button.primary{background:var(--brand); color:#fff; border-color:var(--brand-dark);}
+  button.primary:hover{background:var(--brand-dark);}
+  button.ghost{background:transparent;}
+  button.danger{color:var(--danger); border-color:var(--danger);}
+  button.small{padding:.3em .7em; font-size:.82rem;}
+  input[type=text],input[type=number],input[type=password],select,textarea{
+    width:100%; padding:.6em .7em; border:1px solid var(--border); border-radius:8px;
+    background:var(--bg-elev); color:var(--text); font-family:inherit; font-size:.95rem;
+  }
+  textarea{font-family:"Consolas","Courier New",monospace; font-size:.88rem; resize:vertical;}
+  label{display:block; font-weight:600; margin:.9em 0 .3em; font-size:.9rem; color:var(--text-dim);}
+  .field-hint{font-size:.8rem; color:var(--text-dim); margin-top:.2em;}
+  .topbar{position:sticky; top:0; z-index:20; background:var(--bg-elev); border-bottom:1px solid var(--border);}
+  .topbar-inner{max-width:1000px; margin:0 auto; padding:.7em 1em; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5em;}
+  .brand{background:none; border:none; font-weight:700; font-size:1.05rem; color:var(--brand); padding:.2em 0;}
+  .topnav{display:flex; gap:.4em; flex-wrap:wrap;}
+  main{max-width:1000px; margin:0 auto; padding:1.2em 1em 4em;}
+  .view{display:none;}
+  .view.active{display:block;}
+  .card{background:var(--bg-elev); border:1px solid var(--border); border-radius:var(--radius); padding:1.2em; box-shadow:var(--shadow); margin-bottom:1em;}
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:1em;}
+  @media (max-width:680px){.grid-2{grid-template-columns:1fr;}}
+  .mode-card{cursor:pointer; text-align:left;}
+  .mode-card h3{margin-top:0; color:var(--brand);}
+  .badge{display:inline-block; padding:.15em .55em; border-radius:999px; font-size:.75rem; font-weight:600; margin-right:.3em;}
+  .badge-ok{background:var(--ok-soft); color:var(--ok);}
+  .badge-warn{background:var(--warn-soft); color:var(--warn);}
+  .badge-danger{background:var(--danger-soft); color:var(--danger);}
+  .badge-neutral{background:var(--bg-soft); color:var(--text-dim);}
+  .muted{color:var(--text-dim); font-size:.88rem;}
+  .row{display:flex; gap:.6em; align-items:center; flex-wrap:wrap;}
+  .row.end{justify-content:flex-end;}
+  .row.between{justify-content:space-between;}
+  hr{border:none; border-top:1px solid var(--border); margin:1.2em 0;}
+  .ref-item{border:1px solid var(--border); border-radius:8px; padding:.8em; margin-bottom:.6em; background:var(--bg-soft);}
+  .ref-item .ref-text{white-space:pre-wrap; font-size:.92rem;}
+  .cand-item{border:1px dashed var(--border); border-radius:8px; padding:.6em; margin:.4em 0; background:var(--bg-elev);}
+  .modal-overlay{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:flex-start; justify-content:center; padding:3em 1em; z-index:50; overflow:auto;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--bg-elev); border-radius:var(--radius); padding:1.4em; max-width:560px; width:100%; box-shadow:var(--shadow);}
+  .toast-wrap{position:fixed; bottom:1em; right:1em; z-index:60; display:flex; flex-direction:column; gap:.5em; max-width:340px;}
+  .toast{background:var(--bg-elev); border:1px solid var(--border); border-left:4px solid var(--brand); border-radius:8px; padding:.7em 1em; box-shadow:var(--shadow); font-size:.88rem;}
+  .toast.error{border-left-color:var(--danger);}
+  .toast.success{border-left-color:var(--ok);}
+  footer{max-width:1000px; margin:2em auto 3em; padding:0 1em; color:var(--text-dim); font-size:.82rem;}
+  details summary{cursor:pointer; font-weight:600; color:var(--brand);}
+  .pill-select{display:flex; gap:.4em; flex-wrap:wrap;}
+  table{border-collapse:collapse; width:100%; font-size:.85rem;}
+  table th,table td{border:1px solid var(--border); padding:.4em .5em; text-align:left;}
+  .history-item{display:flex; justify-content:space-between; align-items:center; gap:.6em; border:1px solid var(--border); border-radius:8px; padding:.7em .9em; margin-bottom:.5em; background:var(--bg-soft);}
+  .flex-wrap-btns{display:flex; gap:.4em; flex-wrap:wrap;}
+  .kbd{font-family:monospace; background:var(--bg-soft); padding:.1em .4em; border-radius:4px;}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="brand" type="button" data-act="nav-home">Gerador de Artigo Científico</button>
+    <nav class="topnav">
+      <button type="button" data-act="nav-history">Histórico</button>
+      <button type="button" data-act="open-byok">Configurações (IA)</button>
+      <button type="button" data-act="toggle-theme" id="theme-btn">Tema escuro</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- HOME -->
+  <section class="view active" id="view-home">
+    <div class="card">
+      <h1>Gerador de Artigo Científico</h1>
+      <p class="muted">Ferramenta offline para montar o esqueleto estrutural de um artigo científico ou para atualizar e formatar as referências de um texto já escrito. Roda inteiramente no seu navegador — nada é enviado para servidor nenhum, exceto quando você mesmo pedir uma busca de referências (que usa bases públicas como Crossref e OpenAlex).</p>
+      <p class="muted">Exemplo de uso: um artigo sobre iniquidades raciais no acesso ao diagnóstico e tratamento do HTLV em gestantes negras na Bahia — mas o app serve para qualquer tema e qualquer área.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card mode-card" data-act="nav-mode-a" role="button" tabindex="0">
+        <h3>Modo A — Gerar artigo novo a partir de um tema</h3>
+        <p class="muted">Você informa o tema, o objetivo e as palavras-chave. O app monta a estrutura (título, resumo, seções IMRaD ou equivalente) já formatada nas normas do periódico escolhido, com marcações claras de <span class="kbd">[DESENVOLVER]</span> onde entra o seu conteúdo. Nenhum dado, resultado ou citação é inventado.</p>
+      </div>
+      <div class="card mode-card" data-act="nav-mode-b" role="button" tabindex="0">
+        <h3>Modo B — Atualizar referências de um texto já pronto</h3>
+        <p class="muted">Você cola um texto-base e o período desejado (ex. 2020–2025). O app identifica quais referências estão fora do período, sugere buscas por substitutas reais (Crossref/OpenAlex) e reformata tudo no estilo do periódico escolhido — sempre com sua aprovação antes de inserir qualquer referência nova.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Como este app garante que nada é inventado</summary>
+        <div style="margin-top:.7em;">
+          <p>No Modo A, o app só monta a arquitetura do texto (títulos de seção, estrutura, formatação). Todo conteúdo argumentativo, dado e achado fica marcado como <span class="kbd">[DESENVOLVER]</span> para você escrever.</p>
+          <p>No Modo B, referências novas só entram na lista final vindas de uma busca real em bases públicas (Crossref/OpenAlex) ou digitadas manualmente por você — nunca geradas por adivinhação. Referências que o app não consegue confirmar aparecem marcadas <span class="kbd">[VERIFICAR]</span>.</p>
+          <p>O recurso opcional de IA (que exige sua própria chave, configurada em "Configurações") só é usado para melhorar a redação das instruções do esqueleto — nunca para inventar dados, referências ou resultados.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- FORM A -->
+  <section class="view" id="view-form-a">
+    <div class="card">
+      <h2>Modo A — Gerar esqueleto de artigo novo</h2>
+      <p class="muted">Preencha o que puder. Campos em branco viram <span class="kbd">[DESENVOLVER]</span> no resultado.</p>
+
+      <label for="fa-tema">Tema / assunto</label>
+      <input type="text" id="fa-tema" data-bind="tema" placeholder="Ex.: Iniquidades raciais no diagnóstico do HTLV em gestantes negras na Bahia">
+
+      <label for="fa-objetivo">Objetivo / tese central (a promessa do artigo)</label>
+      <input type="text" id="fa-objetivo" data-bind="objetivo" placeholder="Ex.: Demonstrar como o recorte racial afeta o acesso ao diagnóstico de HTLV em gestantes na rede pública da Bahia entre 2019 e 2024">
+      <div class="field-hint">Dica do método: comece com "Eu prometo..." e verifique se cabe em 1 frase, sem jargão (critério de Simplicidade).</div>
+
+      <label for="fa-kw">Palavras-chave (separe por ponto e vírgula)</label>
+      <input type="text" id="fa-kw" data-bind="palavrasChave" placeholder="Ex.: HTLV; iniquidades raciais; saúde materno-infantil; Bahia">
+
+      <label for="fa-estrutura">Estrutura do artigo</label>
+      <select id="fa-estrutura" data-bind="structure">
+        <option value="imrad">IMRaD — Introdução, Métodos, Resultados, Discussão (padrão Saúde/Exatas)</option>
+        <option value="humanas">Humanas/Sociais — Introdução, Capítulo teórico, Capítulo empírico, Conclusão</option>
+        <option value="revisao">Revisão sistemática/integrativa — Introdução, Metodologia, Resultados, Discussão, Conclusão</option>
+      </select>
+
+      <div id="style-panel-a"></div>
+
+      <div class="row end" style="margin-top:1em;">
+        <button type="button" class="ghost" data-act="nav-home">Cancelar</button>
+        <button type="button" class="primary" data-act="generate-skeleton">Gerar esqueleto do artigo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORM B -->
+  <section class="view" id="view-form-b">
+    <div class="card">
+      <h2>Modo B — Atualizar referências de um texto-base</h2>
+
+      <label for="fb-texto">Texto completo do artigo (opcional — só para contexto e detecção automática)</label>
+      <textarea id="fb-texto" data-bind="textoBase" rows="6" placeholder="Cole aqui o texto completo do artigo, se quiser. Você também pode enviar um arquivo .txt/.md abaixo."></textarea>
+      <div class="row" style="margin-top:.4em;">
+        <input type="file" id="fb-upload" accept=".txt,.md">
+        <button type="button" class="small" data-act="detect-references">Detectar referências automaticamente a partir do texto acima</button>
+      </div>
+      <div class="field-hint">Arquivos .docx não são lidos diretamente por este app offline — abra no Word, copie o texto e cole aqui.</div>
+
+      <label for="fb-refs">Lista de referências (cole aqui — uma por linha ou por parágrafo)</label>
+      <textarea id="fb-refs" data-bind="referencesBlock" rows="8" placeholder="Cole aqui a lista de referências do artigo, uma por linha."></textarea>
+
+      <div class="grid-2">
+        <div>
+          <label for="fb-ymin">Início do período desejado (ano)</label>
+          <input type="number" id="fb-ymin" data-bind="yearMin" placeholder="Ex.: 2020">
+        </div>
+        <div>
+          <label for="fb-ymax">Fim do período desejado (ano)</label>
+          <input type="number" id="fb-ymax" data-bind="yearMax" placeholder="Ex.: 2025">
+        </div>
+      </div>
+
+      <div id="style-panel-b"></div>
+
+      <div class="row end" style="margin-top:1em;">
+        <button type="button" class="ghost" data-act="nav-home">Cancelar</button>
+        <button type="button" class="primary" data-act="analyze-references">Analisar e atualizar referências</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="view" id="view-result">
+    <div class="card">
+      <div class="row between">
+        <div style="flex:1; min-width:220px;">
+          <label for="res-name">Nome do projeto</label>
+          <input type="text" id="res-name" data-bind="name" placeholder="Nome para salvar este projeto">
+        </div>
+        <div class="flex-wrap-btns" style="margin-top:1.6em;">
+          <button type="button" class="small" data-act="save-project">Salvar projeto</button>
+          <button type="button" class="small ghost" data-act="new-project">Novo projeto</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="result-mode-a-panel" style="display:none;">
+      <h2>Esqueleto do artigo</h2>
+      <p class="muted">Texto editável. Use <span class="kbd">##</span> para títulos de seção e <span class="kbd">###</span> para subtítulos — isso vira formatação ao exportar em .doc.</p>
+      <textarea id="res-skeleton" data-bind="skeletonText" rows="24"></textarea>
+      <div class="row" style="margin-top:.6em;">
+        <button type="button" class="small" data-act="ai-improve-skeleton" id="btn-ai-improve">Melhorar dicas do esqueleto com IA (opcional, BYOK)</button>
+      </div>
+      <div id="ai-preview-box"></div>
+    </div>
+
+    <div class="card" id="result-mode-b-panel" style="display:none;">
+      <h2>Texto-base (editável)</h2>
+      <textarea id="res-body" data-bind="bodyTextEdited" rows="12"></textarea>
+
+      <hr>
+      <h2>Referências</h2>
+      <div id="ref-summary" class="muted" style="margin-bottom:.8em;"></div>
+
+      <div id="ref-pending-wrap"></div>
+      <div id="ref-final-wrap"></div>
+
+      <div class="row" style="margin-top:1em;">
+        <button type="button" class="small" data-act="ref-add-manual-toggle">+ Adicionar referência manualmente</button>
+        <button type="button" class="small" data-act="ref-format-all-doi">Tentar formatar todas via DOI</button>
+      </div>
+      <div id="ref-add-manual-form" style="display:none;"></div>
+    </div>
+
+    <div class="card" id="style-cheatsheet"></div>
+
+    <div class="card">
+      <h3>Exportar</h3>
+      <div class="flex-wrap-btns">
+        <button type="button" data-act="export-copy">Copiar texto</button>
+        <button type="button" data-act="export-txt">Baixar .txt</button>
+        <button type="button" data-act="export-md">Baixar .md</button>
+        <button type="button" data-act="export-doc">Baixar .doc (compatível com Word)</button>
+      </div>
+      <p class="field-hint">O .doc gerado é um HTML compatível com o Word (não é um .docx real gerado por biblioteca do Office), mas abre e edita normalmente no Word/LibreOffice.</p>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="view-history">
+    <div class="card">
+      <h2>Histórico de projetos</h2>
+      <p class="muted">Salvo automaticamente no seu navegador (localStorage). Fechar e reabrir o navegador mantém o trabalho — mas trocar de navegador/computador não.</p>
+      <div id="history-list"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>Gerador de Artigo Científico — ferramenta offline, sem servidor. Construído no espírito do método de escrita acadêmica (Promessa, esqueleto, revisão estratégica): a ferramenta acelera a montagem; quem decide, escreve e assina o conteúdo é você.</p>
+</footer>
+
+<!-- BYOK MODAL -->
+<div class="modal-overlay" id="byok-overlay">
+  <div class="modal">
+    <h3>Configurações (IA — opcional)</h3>
+    <p class="muted">Este app funciona inteiramente sem chave nenhuma. A chave abaixo é opcional, só para o recurso "Melhorar dicas do esqueleto com IA". Ela fica guardada <strong>só no seu navegador</strong> (localStorage) — nunca é enviada a nenhum servidor além do provedor de IA que você mesmo escolher.</p>
+
+    <label for="byok-endpoint">Endpoint da API (compatível com OpenAI Chat Completions)</label>
+    <input type="text" id="byok-endpoint" placeholder="https://api.openai.com/v1/chat/completions">
+
+    <label for="byok-model">Modelo</label>
+    <input type="text" id="byok-model" placeholder="ex.: gpt-4o-mini">
+
+    <label for="byok-key">Sua chave de API</label>
+    <input type="password" id="byok-key" placeholder="cole sua chave aqui">
+
+    <div class="row end" style="margin-top:1em;">
+      <button type="button" class="ghost" data-act="close-byok">Fechar</button>
+      <button type="button" class="danger" data-act="clear-byok">Apagar chave salva</button>
+      <button type="button" class="primary" data-act="save-byok">Salvar</button>
+    </div>
+    <hr>
+    <div class="row between">
+      <span class="muted">Testar conexão com bases públicas (Crossref/OpenAlex)</span>
+      <button type="button" class="small" data-act="test-connection">Testar agora</button>
+    </div>
+    <div id="connection-test-result" class="muted" style="margin-top:.5em;"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================== CONSTANTES ============================== */
+
+  var STORAGE_PROJECTS = 'gac_v1_projects';
+  var STORAGE_THEME = 'gac_v1_theme';
+  var STORAGE_BYOK = 'gac_v1_byok';
+
+  var STYLE_LABELS = {
+    abnt: 'ABNT (NBR 6023/10520)',
+    apa: 'APA 7ª edição',
+    vancouver: 'Vancouver',
+    ieee: 'IEEE',
+    iso690: 'ISO 690',
+    chicago: 'Chicago (autor-data)',
+    outro: 'Periódico específico'
+  };
+
+  var INTEXT_GUIDE = {
+    abnt: 'Citação indireta: (SOBRENOME, ano). Citação direta: (SOBRENOME, ano, p. XX).',
+    apa: 'Citação: (Sobrenome, ano). Direta com página: (Sobrenome, ano, p. XX).',
+    vancouver: 'Citação numérica sobrescrita ou entre colchetes, na ordem de aparição no texto: exemplo¹ ou exemplo [1].',
+    ieee: 'Citação numérica entre colchetes, na ordem de aparição: exemplo [1].',
+    iso690: 'Citação numérica entre colchetes [1], ou sistema autor-data (SOBRENOME, ano), conforme o padrão adotado.',
+    chicago: 'Sistema autor-data: (Sobrenome ano, p. XX) — ou notas de rodapé, conforme a área.',
+    outro: 'Siga o sistema de citação do estilo-base selecionado para este periódico.'
+  };
+
+  var ALPHA_STYLES = ['abnt','apa','iso690','chicago'];
+
+  /* ============================== ESTADO ============================== */
+
+  var draft = null; // projeto em edição
+  var refCandidates = {}; // id -> array de candidatos de busca
+  var refSearchQuery = {}; // id -> query customizada
+
+  function blankDraft(mode){
+    return {
+      id: 'proj_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      name: '',
+      mode: mode,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      style: 'abnt',
+      styleCustomName: '',
+      styleBaseForOutro: 'abnt',
+      // Modo A
+      tema: '', objetivo: '', palavrasChave: '', structure: 'imrad',
+      skeletonText: '',
+      // Modo B
+      textoBase: '', referencesBlock: '', yearMin: '', yearMax: '',
+      bodyTextEdited: '',
+      references: []
+    };
+  }
+
+  /* ============================== UTILIDADES ============================== */
+
+  function qs(sel, ctx){ return (ctx||document).querySelector(sel); }
+  function qsa(sel, ctx){ return Array.prototype.slice.call((ctx||document).querySelectorAll(sel)); }
+  function escapeHtml(s){
+    return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function uid(prefix){ return (prefix||'id') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  function notify(msg, type){
+    var wrap = qs('#toast-wrap');
+    var el = document.createElement('div');
+    el.className = 'toast' + (type ? ' ' + type : '');
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(function(){ el.remove(); }, 5200);
+  }
+
+  function loadProjects(){
+    try{
+      var raw = localStorage.getItem(STORAGE_PROJECTS);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){ return []; }
+  }
+  function saveProjects(list){
+    localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(list));
+  }
+  function upsertProject(p){
+    var list = loadProjects();
+    var idx = list.findIndex(function(x){ return x.id === p.id; });
+    p.updatedAt = new Date().toISOString();
+    if(idx >= 0) list[idx] = p; else list.push(p);
+    saveProjects(list);
+  }
+  function deleteProjectById(id){
+    var list = loadProjects().filter(function(x){ return x.id !== id; });
+    saveProjects(list);
+  }
+
+  function findRefById(id){
+    if(!draft) return null;
+    for(var i=0;i<draft.references.length;i++){
+      if(draft.references[i].id === id) return draft.references[i];
+    }
+    return null;
+  }
+
+  function fetchWithTimeout(url, opts, ms){
+    var controller = new AbortController();
+    var t = setTimeout(function(){ controller.abort(); }, ms || 9000);
+    opts = opts || {};
+    opts.signal = controller.signal;
+    return fetch(url, opts).finally(function(){ clearTimeout(t); });
+  }
+
+  /* ============================== TEMA ============================== */
+
+  function applyTheme(t){
+    if(t === 'dark'){
+      document.documentElement.setAttribute('data-theme','dark');
+      qs('#theme-btn').textContent = 'Tema claro';
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      qs('#theme-btn').textContent = 'Tema escuro';
+    }
+    localStorage.setItem(STORAGE_THEME, t);
+  }
+  function toggleTheme(){
+    var cur = localStorage.getItem(STORAGE_THEME) || 'light';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  }
+
+  /* ============================== NAVEGAÇÃO ============================== */
+
+  function showView(name){
+    qsa('.view').forEach(function(el){ el.classList.remove('active'); });
+    var el = qs('#view-' + name);
+    if(el) el.classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  function renderStylePanel(containerId){
+    var el = qs('#' + containerId);
+    var html = '';
+    html += '<label>Periódico ou template de referência a seguir</label>';
+    html += '<select data-bind="style" id="' + containerId + '-select">';
+    ['abnt','apa','vancouver','ieee','iso690','chicago','outro'].forEach(function(k){
+      html += '<option value="' + k + '"' + (draft.style === k ? ' selected' : '') + '>' + STYLE_LABELS[k] + '</option>';
+    });
+    html += '</select>';
+    html += '<div id="' + containerId + '-extra"></div>';
+    el.innerHTML = html;
+    renderStyleExtra(containerId);
+  }
+
+  function renderStyleExtra(containerId){
+    var el = qs('#' + containerId + '-extra');
+    if(!el) return;
+    if(draft.style !== 'outro'){ el.innerHTML=''; return; }
+    var html = '';
+    html += '<label>Nome do periódico</label>';
+    html += '<input type="text" data-bind="styleCustomName" value="' + escapeHtml(draft.styleCustomName) + '" placeholder="Ex.: Journal of Racial and Ethnic Health Disparities">';
+    html += '<div class="field-hint">Não temos como conhecer as normas exatas e não-públicas de cada revista. Escolha abaixo o estilo-base mais próximo do exigido por ela.</div>';
+    html += '<label>Estilo-base mais próximo</label>';
+    html += '<select data-bind="styleBaseForOutro">';
+    ['abnt','apa','vancouver','ieee','iso690','chicago'].forEach(function(k){
+      html += '<option value="' + k + '"' + (draft.styleBaseForOutro === k ? ' selected' : '') + '>' + STYLE_LABELS[k] + '</option>';
+    });
+    html += '</select>';
+    el.innerHTML = html;
+  }
+
+  function effectiveStyle(p){
+    return p.style === 'outro' ? p.styleBaseForOutro : p.style;
+  }
+  function styleDisplayLabel(p){
+    if(p.style === 'outro'){
+      var name = p.styleCustomName || '(periódico não nomeado)';
+      return name + ' — formatado com base em ' + STYLE_LABELS[p.styleBaseForOutro];
+    }
+    return STYLE_LABELS[p.style];
+  }
+
+  /* ============================== MODO A — ESQUELETO ============================== */
+
+  function buildSkeleton(p){
+    var styleLabel = styleDisplayLabel(p);
+    var eff = effectiveStyle(p);
+    var tema = p.tema || '[DESENVOLVER: tema do artigo]';
+    var objetivo = p.objetivo || '[DESENVOLVER: objetivo/tese central — a promessa do artigo]';
+    var kw = p.palavrasChave || '[DESENVOLVER: 3 a 5 palavras-chave]';
+    var s = [];
+
+    s.push('# [TÍTULO — formato "Tema: Promessa", ~12 palavras]\n' +
+      '*Dica: o título deve convidar o leitor e evidenciar a promessa central. Ex.: "HTLV em gestantes negras na Bahia: iniquidades raciais na atenção pré-natal entre 2019 e 2024."*\n' +
+      '[DESENVOLVER a partir de: ' + tema + ']');
+
+    var abstractHeading = (eff === 'apa') ? 'Resumo / Abstract' : 'Resumo';
+    s.push('## ' + abstractHeading + '\n' +
+      '[DESENVOLVER: um parágrafo com contexto, objetivo, método, principais resultados esperados e conclusão — no máximo cerca de 250 palavras, conforme ' + styleLabel + '.]\n' +
+      'Palavras-chave: ' + kw);
+
+    if(eff === 'apa'){
+      s.push('## Abstract (inglês)\n[DEVELOP: English version of the abstract above.]\nKeywords: [DEVELOP]');
+    }
+
+    s.push('## Introdução (estrutura ITPR)\n' +
+      '- Isca: [DESENVOLVER — desperte curiosidade, necessidade ou utilidade em 1-2 frases]\n' +
+      '- Tema: [DESENVOLVER — 3 a 4 informações de contextualização + relevância de: ' + tema + ']\n' +
+      '- Promessa: "Este artigo..." [DESENVOLVER a partir de: ' + objetivo + ']\n' +
+      '- Rota (dispensável em Saúde/Exatas): [DESENVOLVER, se fizer sentido para o seu texto]');
+
+    if(p.structure === 'imrad'){
+      s.push('## Materiais e Métodos\n[DESENVOLVER: delineamento do estudo, população/amostra, critérios de inclusão/exclusão, instrumentos, procedimentos de coleta e de análise, aspectos éticos (CEP/CONEP, TCLE, LGPD).]');
+      s.push('## Resultados\n[DESENVOLVER: apresente os achados sem interpretação, com dados reais da sua pesquisa — nunca inventados. Use tabelas/figuras quando fizer sentido.]');
+      s.push('## Discussão\n[DESENVOLVER: interprete os resultados à luz da literatura, indicando convergências, divergências e lacunas — sempre com citações reais, nunca inventadas.]');
+      s.push('## Conclusão (estrutura PRLDF)\n' +
+        '- Promessa (retomar): [DESENVOLVER]\n- Rota resumida: [DESENVOLVER]\n- Limites: [DESENVOLVER]\n- Desdobramentos: [DESENVOLVER]\n- Finalização: [DESENVOLVER]');
+    } else if(p.structure === 'humanas'){
+      s.push('## 1. Capítulo teórico\n' +
+        '### 1.1 [DESENVOLVER subtópico]\n[DESENVOLVER: argumento + citações reais]\n' +
+        '### 1.2 [DESENVOLVER subtópico]\n[DESENVOLVER]\n' +
+        '### 1.3 [DESENVOLVER subtópico]\n[DESENVOLVER]');
+      s.push('## 2. Capítulo empírico\n' +
+        '### 2.1 Metodologia\n[DESENVOLVER: delineamento, corpus/amostra, técnica de coleta e de análise, aspectos éticos.]\n' +
+        '### 2.2 [DESENVOLVER subtópico de análise]\n[DESENVOLVER]\n' +
+        '### 2.3 [DESENVOLVER subtópico de análise]\n[DESENVOLVER]');
+      s.push('## Conclusão (estrutura PRLDF)\n' +
+        '- Promessa (retomar): [DESENVOLVER]\n- Rota resumida: [DESENVOLVER]\n- Limites: [DESENVOLVER]\n- Desdobramentos: [DESENVOLVER]\n- Finalização: [DESENVOLVER]');
+    } else if(p.structure === 'revisao'){
+      s.push('## Metodologia\n[DESENVOLVER: protocolo (ex. PRISMA), bases consultadas, string de busca, critérios de inclusão/exclusão, processo de triagem e extração.]');
+      s.push('## Resultados\n[DESENVOLVER: funil PRISMA — identificação, triagem, elegibilidade, incluídos — e características dos estudos incluídos.]');
+      s.push('## Discussão\n[DESENVOLVER: síntese por categorias temáticas — categorizar, sintetizar, criticar, conectar — sempre com citações reais.]');
+      s.push('## Conclusão (estrutura PRLDF)\n' +
+        '- Promessa (retomar): [DESENVOLVER]\n- Rota resumida: [DESENVOLVER]\n- Limites: [DESENVOLVER]\n- Desdobramentos: [DESENVOLVER]\n- Finalização: [DESENVOLVER]');
+    }
+
+    s.push('## Referências\n[As referências citadas ao longo do texto entram aqui, formatadas em ' + styleLabel + '. Use o Modo B deste aplicativo para levantar, revisar e formatar a lista de referências.]');
+
+    s.push('---\nGuia de citação no texto (' + styleLabel + '): ' + (INTEXT_GUIDE[eff] || ''));
+
+    return s.join('\n\n');
+  }
+
+  /* ============================== PARSER DE REFERÊNCIAS (MODO B) ============================== */
+
+  var HEADING_RE = /^\s*(refer[eê]ncias(\s+bibliogr[aá]ficas)?|bibliografia|references|bibliography)\s*:?\s*$/i;
+  var STOP_HEADING_RE = /^\s*(anexo|ap[eê]ndice|appendix)/i;
+
+  function detectReferencesBlock(fullText){
+    var lines = fullText.split(/\r?\n/);
+    var startIdx = -1;
+    for(var i=0;i<lines.length;i++){
+      if(HEADING_RE.test(lines[i].trim())){ startIdx = i+1; break; }
+    }
+    if(startIdx === -1) return null;
+    var endIdx = lines.length;
+    for(var j=startIdx;j<lines.length;j++){
+      if(STOP_HEADING_RE.test(lines[j].trim())){ endIdx = j; break; }
+    }
+    return lines.slice(startIdx, endIdx).join('\n').trim();
+  }
+
+  function splitReferences(block){
+    var rawLines = block.split(/\r?\n/).map(function(l){ return l.trim(); }).filter(function(l){ return l.length > 0; });
+    if(rawLines.length === 0) return [];
+    var startPattern = /^(\[\d+\]|\d+[\.\)]\s|[A-ZÀ-Ý][\wÀ-ÿ'\-]+,)/;
+    var items = [];
+    var current = '';
+    for(var i=0;i<rawLines.length;i++){
+      var line = rawLines[i];
+      if(startPattern.test(line) && current){
+        items.push(current.trim());
+        current = line;
+      } else if(!current){
+        current = line;
+      } else {
+        current += ' ' + line;
+      }
+    }
+    if(current) items.push(current.trim());
+    return items;
+  }
+
+  function extractYear(str){
+    var m = str.match(/\b(19|20)\d{2}[a-z]?\b/);
+    return m ? m[0].replace(/[a-z]$/,'') : '';
+  }
+  function extractDoi(str){
+    var m = str.match(/10\.\d{4,9}\/[^\s"'<>]+/i);
+    if(!m) return '';
+    return m[0].replace(/[\.,;)\]]+$/,'');
+  }
+  function guessQueryFromRaw(raw, year){
+    var idx = year ? raw.indexOf(year) : -1;
+    var tail = idx >= 0 ? raw.slice(idx + year.length) : raw;
+    tail = tail.replace(/^[\)\.\,;:\s]+/, '');
+    var end = tail.indexOf('. ');
+    var guess = end > 15 ? tail.slice(0, end) : tail.slice(0, 120);
+    return guess.trim() || raw.slice(0,120);
+  }
+
+  function parseReferenceEntry(raw, index){
+    var year = extractYear(raw);
+    var doi = extractDoi(raw);
+    return {
+      id: uid('ref'),
+      order: index,
+      raw: raw,
+      year: year,
+      doi: doi,
+      authors: [],
+      title: '',
+      container: '',
+      volume: '',
+      issue: '',
+      pages: '',
+      confidence: 'baixa',
+      source: 'texto-original',
+      periodStatus: 'desconhecido', // dentro | fora | desconhecido
+      status: 'pendente', // pendente | mantida | sugestao | manual | descartada
+      manualText: null,
+      queryGuess: guessQueryFromRaw(raw, year)
+    };
+  }
+
+  function classifyPeriod(ref, yearMin, yearMax){
+    if(!ref.year){ ref.periodStatus = 'desconhecido'; return; }
+    var y = parseInt(ref.year, 10);
+    ref.periodStatus = (y >= yearMin && y <= yearMax) ? 'dentro' : 'fora';
+  }
+
+  /* ============================== BUSCA / DOI (CROSSREF + OPENALEX) ============================== */
+
+  function crossrefMessageToRef(msg){
+    var authors = (msg.author || []).map(function(a){
+      return { family: a.family || a.name || '', given: a.given || '' };
+    });
+    var year = '';
+    ['published','published-print','published-online','issued'].some(function(k){
+      if(msg[k] && msg[k]['date-parts'] && msg[k]['date-parts'][0] && msg[k]['date-parts'][0][0]){
+        year = String(msg[k]['date-parts'][0][0]);
+        return true;
+      }
+      return false;
+    });
+    return {
+      authors: authors,
+      year: year,
+      title: (msg.title && msg.title[0]) || '',
+      container: (msg['container-title'] && msg['container-title'][0]) || '',
+      volume: msg.volume || '',
+      issue: msg.issue || '',
+      pages: msg.page || '',
+      doi: msg.DOI || ''
+    };
+  }
+
+  function openAlexWorkToRef(w){
+    var authors = ((w.authorships) || []).map(function(a){
+      var name = (a.author && a.author.display_name) || '';
+      var parts = name.trim().split(/\s+/);
+      var family = parts.length ? parts[parts.length-1] : name;
+      var given = parts.slice(0,-1).join(' ');
+      return { family: family, given: given };
+    });
+    var venue = (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) ||
+      (w.host_venue && w.host_venue.display_name) || '';
+    var pages = '';
+    if(w.biblio && (w.biblio.first_page || w.biblio.last_page)){
+      pages = [w.biblio.first_page, w.biblio.last_page].filter(Boolean).join('-');
+    }
+    return {
+      authors: authors,
+      year: w.publication_year ? String(w.publication_year) : '',
+      title: w.title || w.display_name || '',
+      container: venue,
+      volume: (w.biblio && w.biblio.volume) || '',
+      issue: (w.biblio && w.biblio.issue) || '',
+      pages: pages,
+      doi: w.doi ? w.doi.replace(/^https?:\/\/doi\.org\//i,'') : ''
+    };
+  }
+
+  function fetchDoiMetadata(doi){
+    var url = 'https://api.crossref.org/works/' + encodeURIComponent(doi);
+    return fetchWithTimeout(url, {}, 9000).then(function(res){
+      if(!res.ok) throw new Error('DOI não encontrado no Crossref');
+      return res.json();
+    }).then(function(data){
+      return crossrefMessageToRef(data.message);
+    });
+  }
+
+  function searchCrossref(query, yearMin, yearMax){
+    var params = new URLSearchParams({
+      'query.bibliographic': query,
+      'filter': 'from-pub-date:' + yearMin + '-01-01,until-pub-date:' + yearMax + '-12-31',
+      'rows': '5'
+    });
+    var url = 'https://api.crossref.org/works?' + params.toString();
+    return fetchWithTimeout(url, {}, 9000).then(function(res){
+      if(!res.ok) throw new Error('Crossref indisponível');
+      return res.json();
+    }).then(function(data){
+      return (data.message.items || []).map(crossrefMessageToRef);
+    });
+  }
+
+  function searchOpenAlex(query, yearMin, yearMax){
+    var params = new URLSearchParams({
+      search: query,
+      filter: 'from_publication_date:' + yearMin + '-01-01,to_publication_date:' + yearMax + '-12-31',
+      per_page: '5'
+    });
+    var url = 'https://api.openalex.org/works?' + params.toString();
+    return fetchWithTimeout(url, {}, 9000).then(function(res){
+      if(!res.ok) throw new Error('OpenAlex indisponível');
+      return res.json();
+    }).then(function(data){
+      return (data.results || []).map(openAlexWorkToRef);
+    });
+  }
+
+  function searchReferenceCandidates(query, yearMin, yearMax){
+    return searchCrossref(query, yearMin, yearMax).then(function(items){
+      if(items && items.length) return { ok:true, items: items, provider:'Crossref' };
+      return searchOpenAlex(query, yearMin, yearMax).then(function(items2){
+        return { ok:true, items: items2, provider:'OpenAlex' };
+      });
+    }).catch(function(){
+      return searchOpenAlex(query, yearMin, yearMax).then(function(items2){
+        return { ok:true, items: items2, provider:'OpenAlex' };
+      }).catch(function(){
+        return { ok:false };
+      });
+    });
+  }
+
+  /* ============================== FORMATADORES DE REFERÊNCIA ============================== */
+
+  function initials(given){
+    if(!given) return '';
+    return given.trim().split(/\s+/).filter(Boolean).map(function(p){ return p.charAt(0).toUpperCase() + '.'; }).join(' ');
+  }
+
+  function fmtAuthorsABNT(authors){
+    return authors.map(function(a){ return (a.family||'').toUpperCase() + ', ' + initials(a.given); }).join('; ');
+  }
+  function fmtAuthorsAPA(authors){
+    var parts = authors.map(function(a){ return a.family + ', ' + initials(a.given); });
+    if(parts.length === 1) return parts[0];
+    if(parts.length === 2) return parts[0] + ' & ' + parts[1];
+    return parts.slice(0,-1).join(', ') + ', & ' + parts[parts.length-1];
+  }
+  function fmtAuthorsVancouver(authors){
+    return authors.map(function(a){
+      var init = (a.given||'').trim().split(/\s+/).filter(Boolean).map(function(p){ return p.charAt(0).toUpperCase(); }).join('');
+      return (a.family + ' ' + init).trim();
+    }).join(', ');
+  }
+  function fmtAuthorsIEEE(authors){
+    var parts = authors.map(function(a){ return (initials(a.given) + ' ' + a.family).trim(); });
+    if(parts.length > 1) return parts.slice(0,-1).join(', ') + ' and ' + parts[parts.length-1];
+    return parts[0] || '';
+  }
+  function fmtAuthorsISO690(authors){
+    return authors.map(function(a){ return (a.family||'').toUpperCase() + ', ' + (a.given||''); }).join('; ');
+  }
+  function fmtAuthorsChicago(authors){
+    var parts = authors.map(function(a,i){ return i===0 ? (a.family + ', ' + (a.given||'')) : ((a.given||'') + ' ' + a.family); });
+    if(parts.length === 1) return parts[0];
+    if(parts.length === 2) return parts[0] + ', and ' + parts[1];
+    return parts.slice(0,-1).join(', ') + ', and ' + parts[parts.length-1];
+  }
+
+  function hasAuthors(ref){ return ref.authors && ref.authors.length > 0; }
+
+  function formatABNT(ref){
+    var authors = hasAuthors(ref) ? fmtAuthorsABNT(ref.authors) : '[VERIFICAR AUTORIA]';
+    var title = ref.title || '[verificar título]';
+    var container = ref.container || '';
+    var vip = [];
+    if(ref.volume) vip.push('v. ' + ref.volume);
+    if(ref.issue) vip.push('n. ' + ref.issue);
+    if(ref.pages) vip.push('p. ' + ref.pages);
+    var vipStr = vip.length ? ', ' + vip.join(', ') : '';
+    var year = ref.year || 's.d.';
+    var doiStr = ref.doi ? (' Disponível em: https://doi.org/' + ref.doi + '. Acesso em: [verificar data].') : '';
+    return authors + '. ' + title + '. ' + container + vipStr + ', ' + year + '.' + doiStr;
+  }
+
+  function formatAPA(ref){
+    var authors = hasAuthors(ref) ? fmtAuthorsAPA(ref.authors) : '[VERIFICAR AUTORIA]';
+    var year = ref.year || 's.d.';
+    var title = ref.title || '[verificar título]';
+    var container = ref.container || '';
+    var vi = ref.volume ? (ref.volume + (ref.issue ? '(' + ref.issue + ')' : '')) : '';
+    var pages = ref.pages ? (', ' + ref.pages) : '';
+    var doiStr = ref.doi ? (' https://doi.org/' + ref.doi) : '';
+    return authors + ' (' + year + '). ' + title + '. ' + container + (vi ? ', ' + vi : '') + pages + '.' + doiStr;
+  }
+
+  function formatVancouver(ref, idx){
+    var authors = hasAuthors(ref) ? fmtAuthorsVancouver(ref.authors) : '[VERIFICAR AUTORIA]';
+    var year = ref.year || 's.d.';
+    var title = ref.title || '[verificar título]';
+    var container = ref.container || '';
+    var vi = ref.volume ? (ref.volume + (ref.issue ? '(' + ref.issue + ')' : '')) : '';
+    var pages = ref.pages ? (':' + ref.pages) : '';
+    var doiStr = ref.doi ? (' doi:' + ref.doi + '.') : '';
+    return (idx ? idx + '. ' : '') + authors + '. ' + title + '. ' + container + '. ' + year + (vi ? ';' + vi : '') + pages + '.' + doiStr;
+  }
+
+  function formatIEEE(ref, idx){
+    var authors = hasAuthors(ref) ? fmtAuthorsIEEE(ref.authors) : '[VERIFICAR AUTORIA]';
+    var title = ref.title || '[verificar título]';
+    var container = ref.container || '';
+    var vi = [];
+    if(ref.volume) vi.push('vol. ' + ref.volume);
+    if(ref.issue) vi.push('no. ' + ref.issue);
+    if(ref.pages) vi.push('pp. ' + ref.pages);
+    var viStr = vi.length ? ', ' + vi.join(', ') : '';
+    var year = ref.year || 's.d.';
+    var doiStr = ref.doi ? (' doi: ' + ref.doi + '.') : '';
+    return (idx ? '[' + idx + '] ' : '') + authors + ', "' + title + '," ' + container + viStr + ', ' + year + '.' + doiStr;
+  }
+
+  function formatISO690(ref, idx){
+    var authors = hasAuthors(ref) ? fmtAuthorsISO690(ref.authors) : '[VERIFICAR AUTORIA]';
+    var title = ref.title || '[verificar título]';
+    var container = ref.container || '';
+    var vi = [];
+    if(ref.volume) vi.push('vol. ' + ref.volume);
+    if(ref.issue) vi.push('no. ' + ref.issue);
+    var year = ref.year || 's.d.';
+    var pages = ref.pages ? (', p. ' + ref.pages) : '';
+    var doiStr = ref.doi ? (' Disponível em: https://doi.org/' + ref.doi + '.') : '';
+    return (idx ? idx + '. ' : '') + authors + '. ' + title + '. ' + container + ', ' + year + (vi.length ? ', ' + vi.join(', ') : '') + pages + '.' + doiStr;
+  }
+
+  function formatChicago(ref){
+    var authors = hasAuthors(ref) ? fmtAuthorsChicago(ref.authors) : '[VERIFICAR AUTORIA]';
+    var year = ref.year || 's.d.';
+    var title = ref.title || '[verificar título]';
+    var container = ref.container || '';
+    var vi = ref.volume ? (' ' + ref.volume + (ref.issue ? ' (' + ref.issue + ')' : '')) : '';
+    var pages = ref.pages ? (': ' + ref.pages) : '';
+    var doiStr = ref.doi ? ('. https://doi.org/' + ref.doi) : '';
+    return authors + '. ' + year + '. "' + title + '." ' + container + vi + pages + doiStr + '.';
+  }
+
+  function formatReference(ref, style, idx){
+    switch(style){
+      case 'apa': return formatAPA(ref);
+      case 'vancouver': return formatVancouver(ref, idx);
+      case 'ieee': return formatIEEE(ref, idx);
+      case 'iso690': return formatISO690(ref, idx);
+      case 'chicago': return formatChicago(ref);
+      case 'abnt':
+      default: return formatABNT(ref);
+    }
+  }
+
+  function referenceSortKey(ref){
+    if(hasAuthors(ref)) return (ref.authors[0].family || '').toUpperCase();
+    return (ref.title || ref.raw || '').toUpperCase();
+  }
+
+  function verificarPrefix(eff, idx){
+    if(eff === 'ieee') return '[' + idx + '] ';
+    if(eff === 'vancouver' || eff === 'iso690') return idx + '. ';
+    return '';
+  }
+
+  function compileFinalReferences(p){
+    var eff = effectiveStyle(p);
+    var list = p.references.filter(function(r){
+      return r.status === 'mantida' || r.status === 'sugestao' || r.status === 'manual';
+    }).slice();
+
+    if(ALPHA_STYLES.indexOf(eff) >= 0){
+      list.sort(function(a,b){ return referenceSortKey(a).localeCompare(referenceSortKey(b)); });
+    } else {
+      list.sort(function(a,b){ return (a.order||0) - (b.order||0); });
+    }
+
+    return list.map(function(ref, i){
+      var idx = i + 1;
+      if(ref.manualText != null && ref.manualText !== ''){
+        return ref.manualText;
+      }
+      if(ref.confidence === 'alta'){
+        return formatReference(ref, eff, idx);
+      }
+      return verificarPrefix(eff, idx) + '[VERIFICAR] ' + ref.raw;
+    });
+  }
+
+  /* ============================== RENDER: RESULTADO ============================== */
+
+  function renderResult(){
+    qs('#res-name').value = draft.name || '';
+    var isA = draft.mode === 'A';
+    qs('#result-mode-a-panel').style.display = isA ? '' : 'none';
+    qs('#result-mode-b-panel').style.display = isA ? 'none' : '';
+
+    if(isA){
+      qs('#res-skeleton').value = draft.skeletonText || '';
+      var byok = loadByok();
+      qs('#btn-ai-improve').disabled = !byok.apiKey;
+    } else {
+      qs('#res-body').value = draft.bodyTextEdited || '';
+      renderReferences();
+    }
+
+    renderCheatsheet();
+  }
+
+  function renderCheatsheet(){
+    var eff = effectiveStyle(draft);
+    var html = '<h3>Guia rápido de citação — ' + styleDisplayLabel(draft) + '</h3>';
+    html += '<p class="muted">' + escapeHtml(INTEXT_GUIDE[eff] || '') + '</p>';
+    qs('#style-cheatsheet').innerHTML = html;
+  }
+
+  function badgeForPeriod(ref){
+    if(ref.periodStatus === 'dentro') return '<span class="badge badge-ok">dentro do período</span>';
+    if(ref.periodStatus === 'fora') return '<span class="badge badge-warn">fora do período</span>';
+    return '<span class="badge badge-neutral">ano não identificado</span>';
+  }
+  function badgeForConfidence(ref){
+    if(ref.confidence === 'alta') return '<span class="badge badge-ok">metadados confirmados</span>';
+    return '<span class="badge badge-danger">[VERIFICAR]</span>';
+  }
+  function badgeForStatus(ref){
+    var map = {
+      mantida: '<span class="badge badge-ok">mantida</span>',
+      sugestao: '<span class="badge badge-ok">substituída (sugestão aprovada)</span>',
+      manual: '<span class="badge badge-neutral">adicionada manualmente</span>',
+      pendente: '<span class="badge badge-warn">pendente de decisão</span>'
+    };
+    return map[ref.status] || '';
+  }
+
+  function renderReferences(){
+    var refs = draft.references;
+    var pendentes = refs.filter(function(r){ return r.status === 'pendente'; });
+    var resolvidas = refs.filter(function(r){ return r.status !== 'pendente' && r.status !== 'descartada'; });
+
+    var totalDentro = refs.filter(function(r){ return r.periodStatus === 'dentro'; }).length;
+    var totalFora = refs.filter(function(r){ return r.periodStatus === 'fora'; }).length;
+    var totalDesc = refs.filter(function(r){ return r.periodStatus === 'desconhecido'; }).length;
+
+    qs('#ref-summary').innerHTML = refs.length + ' referência(s) identificada(s) — ' +
+      totalDentro + ' dentro do período, ' + totalFora + ' fora do período, ' + totalDesc + ' com ano não identificado.' +
+      (pendentes.length ? ' <strong>' + pendentes.length + ' pendente(s) de decisão.</strong>' : '');
+
+    // Pendentes
+    var pHtml = '';
+    if(pendentes.length){
+      pHtml += '<h3>Pendentes de decisão</h3>';
+      pendentes.forEach(function(ref){
+        pHtml += renderRefPendingCard(ref);
+      });
+    }
+    qs('#ref-pending-wrap').innerHTML = pHtml;
+
+    // Resolvidas / lista final
+    var fHtml = '';
+    if(resolvidas.length){
+      fHtml += '<h3>Lista final de referências (' + styleDisplayLabel(draft) + ')</h3>';
+      var eff = effectiveStyle(draft);
+      var sorted = resolvidas.slice();
+      if(ALPHA_STYLES.indexOf(eff) >= 0){
+        sorted.sort(function(a,b){ return referenceSortKey(a).localeCompare(referenceSortKey(b)); });
+      } else {
+        sorted.sort(function(a,b){ return (a.order||0) - (b.order||0); });
+      }
+      sorted.forEach(function(ref, i){
+        fHtml += renderRefFinalCard(ref, i+1, eff);
+      });
+    }
+    qs('#ref-final-wrap').innerHTML = fHtml;
+
+    var candWraps = qsa('.cand-wrap');
+    candWraps.forEach(function(w){
+      var id = w.getAttribute('data-id');
+      if(refCandidates[id]) renderCandidates(id);
+    });
+  }
+
+  function renderRefPendingCard(ref){
+    var html = '<div class="ref-item" data-ref-id="' + ref.id + '">';
+    html += '<div class="row">' + badgeForPeriod(ref) + (ref.doi ? '<span class="badge badge-neutral">DOI encontrado</span>' : '<span class="badge badge-neutral">sem DOI</span>') + '</div>';
+    html += '<div class="ref-text">' + escapeHtml(ref.raw) + '</div>';
+    html += '<div class="row" style="margin-top:.5em;">';
+    html += '<button type="button" class="small" data-act="ref-search" data-id="' + ref.id + '">Buscar sugestão mais recente</button>';
+    html += '<button type="button" class="small" data-act="ref-keep-anyway" data-id="' + ref.id + '">Manter mesmo assim</button>';
+    if(ref.doi){
+      html += '<button type="button" class="small" data-act="ref-lookup-doi" data-id="' + ref.id + '">Confirmar metadados via DOI</button>';
+    }
+    html += '<button type="button" class="small danger" data-act="ref-remove" data-id="' + ref.id + '">Remover</button>';
+    html += '</div>';
+    if(!ref.doi){
+      html += '<div class="row" style="margin-top:.4em;">';
+      html += '<input type="text" placeholder="Colar DOI manualmente (opcional)" data-bind="ref:' + ref.id + ':doi" style="max-width:320px;">';
+      html += '<button type="button" class="small" data-act="ref-lookup-doi" data-id="' + ref.id + '">Buscar metadados deste DOI</button>';
+      html += '</div>';
+    }
+    html += '<div class="cand-wrap" data-id="' + ref.id + '"></div>';
+    html += '</div>';
+    return html;
+  }
+
+  function renderRefFinalCard(ref, idx, eff){
+    var text;
+    if(ref.manualText != null && ref.manualText !== ''){
+      text = ref.manualText;
+    } else if(ref.confidence === 'alta'){
+      text = formatReference(ref, eff, idx);
+    } else {
+      text = verificarPrefix(eff, idx) + '[VERIFICAR] ' + ref.raw;
+    }
+    var html = '<div class="ref-item" data-ref-id="' + ref.id + '">';
+    html += '<div class="row">' + badgeForStatus(ref) + badgeForConfidence(ref) + badgeForPeriod(ref) + '</div>';
+    html += '<div class="ref-text" id="reftext-' + ref.id + '">' + escapeHtml(text) + '</div>';
+    html += '<div class="row" style="margin-top:.4em;">';
+    html += '<button type="button" class="small" data-act="ref-toggle-edit" data-id="' + ref.id + '">Editar manualmente</button>';
+    html += '<button type="button" class="small danger" data-act="ref-remove" data-id="' + ref.id + '">Remover</button>';
+    html += '</div>';
+    html += '<div id="refedit-' + ref.id + '" style="display:none; margin-top:.5em;">';
+    html += '<textarea data-bind="ref:' + ref.id + ':manualText" rows="3">' + escapeHtml(ref.manualText || text) + '</textarea>';
+    html += '</div>';
+    html += '</div>';
+    return html;
+  }
+
+  function renderCandidates(id){
+    var wrap = qs('.cand-wrap[data-id="' + id + '"]');
+    if(!wrap) return;
+    var items = refCandidates[id];
+    if(!items){ wrap.innerHTML = ''; return; }
+    if(items.ok === false){
+      wrap.innerHTML = '<p class="muted badge badge-warn">Não foi possível buscar agora (sem internet, base fora do ar ou bloqueio de CORS). Você pode colar um DOI manualmente ou manter a referência original.</p>';
+      return;
+    }
+    var html = '<p class="muted">Resultados via ' + escapeHtml(items.provider) + ' — revise antes de aprovar:</p>';
+    if(!items.items.length){
+      html += '<p class="muted">Nenhum resultado encontrado no período informado.</p>';
+    }
+    items.items.forEach(function(cand, i){
+      var authorsStr = hasAuthors(cand) ? cand.authors.map(function(a){ return a.family; }).join('; ') : '[verificar autoria]';
+      html += '<div class="cand-item">';
+      html += '<div><strong>' + escapeHtml(cand.title || '(sem título)') + '</strong></div>';
+      html += '<div class="muted">' + escapeHtml(authorsStr) + ' — ' + escapeHtml(cand.container || '') + ' (' + escapeHtml(cand.year || 's.d.') + ')' + (cand.doi ? ' — DOI: ' + escapeHtml(cand.doi) : '') + '</div>';
+      html += '<div class="row" style="margin-top:.3em;">';
+      html += '<button type="button" class="small primary" data-act="ref-use-candidate" data-id="' + id + '" data-idx="' + i + '">Usar esta referência</button>';
+      html += '</div></div>';
+    });
+    html += '<button type="button" class="small ghost" data-act="ref-discard-candidates" data-id="' + id + '">Fechar sugestões</button>';
+    wrap.innerHTML = html;
+  }
+
+  /* ============================== HISTÓRICO ============================== */
+
+  function renderHistoryList(){
+    var list = loadProjects().sort(function(a,b){ return new Date(b.updatedAt) - new Date(a.updatedAt); });
+    var el = qs('#history-list');
+    if(!list.length){
+      el.innerHTML = '<p class="muted">Nenhum projeto salvo ainda.</p>';
+      return;
+    }
+    var html = '';
+    list.forEach(function(p){
+      html += '<div class="history-item">';
+      html += '<div><strong>' + escapeHtml(p.name || '(sem nome)') + '</strong><br>';
+      html += '<span class="muted">' + (p.mode === 'A' ? 'Gerar artigo' : 'Atualizar referências') + ' — ' + STYLE_LABELS[p.style] + ' — atualizado em ' + new Date(p.updatedAt).toLocaleString('pt-BR') + '</span></div>';
+      html += '<div class="flex-wrap-btns">';
+      html += '<button type="button" class="small" data-act="resume-project" data-id="' + p.id + '">Retomar</button>';
+      html += '<button type="button" class="small danger" data-act="delete-project" data-id="' + p.id + '">Excluir</button>';
+      html += '</div></div>';
+    });
+    el.innerHTML = html;
+  }
+
+  /* ============================== EXPORTAÇÃO ============================== */
+
+  function buildExportText(){
+    if(draft.mode === 'A'){
+      return draft.skeletonText || '';
+    }
+    var refsText = compileFinalReferences(draft).map(function(t,i){ return t; }).join('\n\n');
+    return (draft.bodyTextEdited || '') + '\n\n## Referências\n\n' + refsText;
+  }
+
+  function textToSimpleHtml(text){
+    var lines = text.split(/\r?\n/);
+    var html = '';
+    for(var i=0;i<lines.length;i++){
+      var l = lines[i];
+      var t = l.trim();
+      if(t === ''){ continue; }
+      if(/^### /.test(t)) html += '<h3>' + escapeHtml(t.slice(4)) + '</h3>';
+      else if(/^## /.test(t)) html += '<h2>' + escapeHtml(t.slice(3)) + '</h2>';
+      else if(/^# /.test(t)) html += '<h1>' + escapeHtml(t.slice(2)) + '</h1>';
+      else html += '<p>' + escapeHtml(t) + '</p>';
+    }
+    return html;
+  }
+
+  function triggerDownload(blob, filename){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+  }
+
+  function downloadText(filename, text, mime){
+    triggerDownload(new Blob([text], { type: (mime||'text/plain') + ';charset=utf-8' }), filename);
+  }
+
+  function downloadDoc(filename, bodyHtml){
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+      '<head><meta charset="utf-8"><title>' + escapeHtml(draft.name || 'Documento') + '</title></head>' +
+      '<body>' + bodyHtml + '</body></html>';
+    triggerDownload(new Blob(['﻿', html], { type: 'application/msword' }), filename);
+  }
+
+  function safeFilename(){
+    return (draft.name || 'artigo').toLowerCase().replace(/[^a-z0-9\-_ ]/gi,'').trim().replace(/\s+/g,'-') || 'artigo';
+  }
+
+  /* ============================== BYOK ============================== */
+
+  function loadByok(){
+    try{
+      var raw = localStorage.getItem(STORAGE_BYOK);
+      return raw ? JSON.parse(raw) : { endpoint:'', model:'', apiKey:'' };
+    }catch(e){ return { endpoint:'', model:'', apiKey:'' }; }
+  }
+  function saveByok(v){ localStorage.setItem(STORAGE_BYOK, JSON.stringify(v)); }
+
+  function openByokModal(){
+    var v = loadByok();
+    qs('#byok-endpoint').value = v.endpoint || 'https://api.openai.com/v1/chat/completions';
+    qs('#byok-model').value = v.model || 'gpt-4o-mini';
+    qs('#byok-key').value = v.apiKey || '';
+    qs('#connection-test-result').textContent = '';
+    qs('#byok-overlay').classList.add('open');
+  }
+  function closeByokModal(){ qs('#byok-overlay').classList.remove('open'); }
+
+  function aiImproveSkeleton(){
+    var byok = loadByok();
+    if(!byok.apiKey){
+      notify('Configure sua chave em Configurações (IA) para usar este recurso opcional.', 'error');
+      return;
+    }
+    var current = qs('#res-skeleton').value;
+    var box = qs('#ai-preview-box');
+    box.innerHTML = '<p class="muted">Consultando IA...</p>';
+    var systemPrompt = 'Você reescreve apenas as instruções de orientação (os trechos entre colchetes, tipo [DESENVOLVER] e as dicas em itálico) de um esqueleto de artigo científico, deixando-as mais claras e específicas para o autor preencher depois. NUNCA invente dados, resultados, citações, referências ou fatos. NUNCA preencha o conteúdo científico em si — apenas melhore a redação das instruções/placeholders. Mantenha toda a estrutura de títulos (##, ###) exatamente igual. Responda apenas com o texto revisado, sem comentários adicionais.';
+    var body = {
+      model: byok.model || 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: current }
+      ]
+    };
+    fetchWithTimeout(byok.endpoint || 'https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + byok.apiKey },
+      body: JSON.stringify(body)
+    }, 25000).then(function(res){
+      if(!res.ok) throw new Error('Falha na chamada à API de IA (código ' + res.status + ')');
+      return res.json();
+    }).then(function(data){
+      var content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if(!content) throw new Error('Resposta da IA vazia ou em formato inesperado.');
+      box.innerHTML =
+        '<p class="muted">Sugestão da IA (revise antes de aplicar — nenhum dado ou citação real foi adicionado automaticamente):</p>' +
+        '<textarea id="ai-suggestion-text" rows="16">' + escapeHtml(content) + '</textarea>' +
+        '<div class="row" style="margin-top:.5em;">' +
+        '<button type="button" class="small primary" data-act="ai-apply-suggestion">Aplicar ao esqueleto</button>' +
+        '<button type="button" class="small ghost" data-act="ai-discard-suggestion">Descartar</button>' +
+        '</div>';
+    }).catch(function(err){
+      box.innerHTML = '<p class="muted badge badge-warn">Não foi possível usar a IA agora: ' + escapeHtml(err.message) + '</p>';
+    });
+  }
+
+  function testConnections(){
+    var out = qs('#connection-test-result');
+    out.textContent = 'Testando...';
+    Promise.allSettled([
+      fetchWithTimeout('https://api.crossref.org/works?rows=1', {}, 7000),
+      fetchWithTimeout('https://api.openalex.org/works?per_page=1', {}, 7000)
+    ]).then(function(results){
+      var crossrefOk = results[0].status === 'fulfilled' && results[0].value.ok;
+      var openalexOk = results[1].status === 'fulfilled' && results[1].value.ok;
+      out.innerHTML =
+        'Crossref: ' + (crossrefOk ? '<span class="badge badge-ok">respondendo</span>' : '<span class="badge badge-danger">indisponível</span>') + ' ' +
+        'OpenAlex: ' + (openalexOk ? '<span class="badge badge-ok">respondendo</span>' : '<span class="badge badge-danger">indisponível</span>');
+    });
+  }
+
+  /* ============================== HANDLERS (data-act) ============================== */
+
+  var handlers = {
+
+    'nav-home': function(){ showView('home'); },
+
+    'nav-history': function(){ renderHistoryList(); showView('history'); },
+
+    'nav-mode-a': function(){
+      draft = blankDraft('A');
+      renderStylePanel('style-panel-a');
+      qs('#fa-tema').value = '';
+      qs('#fa-objetivo').value = '';
+      qs('#fa-kw').value = '';
+      showView('form-a');
+    },
+
+    'nav-mode-b': function(){
+      draft = blankDraft('B');
+      renderStylePanel('style-panel-b');
+      qs('#fb-texto').value = '';
+      qs('#fb-refs').value = '';
+      qs('#fb-ymin').value = '';
+      qs('#fb-ymax').value = '';
+      showView('form-b');
+    },
+
+    'toggle-theme': function(){ toggleTheme(); },
+
+    'open-byok': function(){ openByokModal(); },
+    'close-byok': function(){ closeByokModal(); },
+    'save-byok': function(){
+      var v = {
+        endpoint: qs('#byok-endpoint').value.trim(),
+        model: qs('#byok-model').value.trim(),
+        apiKey: qs('#byok-key').value.trim()
+      };
+      saveByok(v);
+      notify('Configuração de IA salva no seu navegador.', 'success');
+      closeByokModal();
+      if(draft && draft.mode === 'A' && qs('#btn-ai-improve')){
+        qs('#btn-ai-improve').disabled = !v.apiKey;
+      }
+    },
+    'clear-byok': function(){
+      localStorage.removeItem(STORAGE_BYOK);
+      qs('#byok-endpoint').value = '';
+      qs('#byok-model').value = '';
+      qs('#byok-key').value = '';
+      notify('Chave apagada do navegador.', 'success');
+    },
+    'test-connection': function(){ testConnections(); },
+
+    'detect-references': function(){
+      var text = qs('#fb-texto').value;
+      var block = detectReferencesBlock(text);
+      if(!block){
+        notify('Não encontramos um cabeçalho "Referências" no texto. Cole a lista manualmente no campo abaixo.', 'error');
+        return;
+      }
+      qs('#fb-refs').value = block;
+      draft.referencesBlock = block;
+      var count = splitReferences(block).length;
+      notify(count + ' referência(s) detectada(s) — revise a lista antes de analisar.', 'success');
+    },
+
+    'generate-skeleton': function(){
+      if(draft.style === 'outro' && !draft.styleCustomName){
+        notify('Informe o nome do periódico ou escolha um estilo pré-configurado.', 'error');
+        return;
+      }
+      draft.skeletonText = buildSkeleton(draft);
+      if(!draft.name){
+        draft.name = (draft.tema ? draft.tema.slice(0,40) : 'Artigo novo') + ' — ' + new Date().toLocaleDateString('pt-BR');
+      }
+      renderResult();
+      showView('result');
+      notify('Esqueleto gerado. Revise, edite e salve o projeto quando quiser.', 'success');
+    },
+
+    'analyze-references': function(){
+      var block = qs('#fb-refs').value.trim();
+      var ymin = parseInt(qs('#fb-ymin').value, 10);
+      var ymax = parseInt(qs('#fb-ymax').value, 10);
+      if(draft.style === 'outro' && !draft.styleCustomName){
+        notify('Informe o nome do periódico ou escolha um estilo pré-configurado.', 'error');
+        return;
+      }
+      if(!block){
+        notify('Cole a lista de referências antes de analisar.', 'error');
+        return;
+      }
+      if(!ymin || !ymax || ymin > ymax){
+        notify('Informe um período válido (ano de início menor ou igual ao ano de fim).', 'error');
+        return;
+      }
+      draft.yearMin = ymin;
+      draft.yearMax = ymax;
+      draft.textoBase = qs('#fb-texto').value;
+      draft.bodyTextEdited = draft.textoBase;
+      draft.referencesBlock = block;
+
+      var rawItems = splitReferences(block);
+      draft.references = rawItems.map(function(raw, i){
+        var ref = parseReferenceEntry(raw, i+1);
+        classifyPeriod(ref, ymin, ymax);
+        ref.status = 'pendente';
+        return ref;
+      });
+
+      if(!draft.name){
+        draft.name = 'Atualização de referências — ' + new Date().toLocaleDateString('pt-BR');
+      }
+      renderResult();
+      showView('result');
+      notify(draft.references.length + ' referência(s) analisada(s). Revise as pendentes abaixo.', 'success');
+    },
+
+    'ref-search': function(btn){
+      var id = btn.dataset.id;
+      var ref = findRefById(id);
+      if(!ref) return;
+      var query = refSearchQuery[id] || ref.queryGuess;
+      btn.disabled = true;
+      btn.textContent = 'Buscando...';
+      searchReferenceCandidates(query, draft.yearMin, draft.yearMax).then(function(res){
+        refCandidates[id] = res;
+        renderReferences();
+      }).finally(function(){
+        if(btn.isConnected){ btn.disabled = false; btn.textContent = 'Buscar sugestão mais recente'; }
+      });
+    },
+
+    'ref-use-candidate': function(btn){
+      var id = btn.dataset.id;
+      var idx = parseInt(btn.dataset.idx, 10);
+      var ref = findRefById(id);
+      var cand = refCandidates[id] && refCandidates[id].items && refCandidates[id].items[idx];
+      if(!ref || !cand) return;
+      ref.authors = cand.authors;
+      ref.year = cand.year;
+      ref.title = cand.title;
+      ref.container = cand.container;
+      ref.volume = cand.volume;
+      ref.issue = cand.issue;
+      ref.pages = cand.pages;
+      ref.doi = cand.doi;
+      ref.confidence = 'alta';
+      ref.source = refCandidates[id].provider;
+      ref.status = 'sugestao';
+      classifyPeriod(ref, draft.yearMin, draft.yearMax);
+      delete refCandidates[id];
+      renderReferences();
+      notify('Referência substituída. Lembre-se de atualizar a citação correspondente no corpo do texto.', 'success');
+    },
+
+    'ref-discard-candidates': function(btn){
+      delete refCandidates[btn.dataset.id];
+      renderReferences();
+    },
+
+    'ref-keep-anyway': function(btn){
+      var ref = findRefById(btn.dataset.id);
+      if(!ref) return;
+      ref.status = 'mantida';
+      renderReferences();
+    },
+
+    'ref-remove': function(btn){
+      if(!confirm('Remover esta referência da lista?')) return;
+      var id = btn.dataset.id;
+      draft.references = draft.references.filter(function(r){ return r.id !== id; });
+      delete refCandidates[id];
+      renderReferences();
+    },
+
+    'ref-lookup-doi': function(btn){
+      var id = btn.dataset.id;
+      var ref = findRefById(id);
+      if(!ref || !ref.doi){ notify('Informe um DOI válido primeiro.', 'error'); return; }
+      btn.disabled = true;
+      fetchDoiMetadata(ref.doi).then(function(meta){
+        ref.authors = meta.authors;
+        ref.year = meta.year || ref.year;
+        ref.title = meta.title;
+        ref.container = meta.container;
+        ref.volume = meta.volume;
+        ref.issue = meta.issue;
+        ref.pages = meta.pages;
+        ref.doi = meta.doi || ref.doi;
+        ref.confidence = 'alta';
+        ref.source = 'crossref-doi';
+        classifyPeriod(ref, draft.yearMin, draft.yearMax);
+        renderReferences();
+        notify('Metadados confirmados via DOI.', 'success');
+      }).catch(function(err){
+        notify('Não foi possível confirmar este DOI agora (' + err.message + '). Você pode manter o texto original ou editar manualmente.', 'error');
+      }).finally(function(){
+        if(btn.isConnected) btn.disabled = false;
+      });
+    },
+
+    'ref-toggle-edit': function(btn){
+      var id = btn.dataset.id;
+      var el = qs('#refedit-' + id);
+      if(el) el.style.display = el.style.display === 'none' ? '' : 'none';
+    },
+
+    'ref-add-manual-toggle': function(){
+      var el = qs('#ref-add-manual-form');
+      if(el.style.display === 'none' || !el.innerHTML){
+        el.innerHTML = renderManualRefForm();
+        el.style.display = '';
+      } else {
+        el.style.display = 'none';
+      }
+    },
+
+    'ref-add-manual-submit': function(){
+      var get = function(id){ return (qs('#' + id).value || '').trim(); };
+      var authorsStr = get('mref-authors');
+      var year = get('mref-year');
+      var title = get('mref-title');
+      if(!authorsStr || !year || !title){
+        notify('Preencha ao menos autoria, ano e título.', 'error');
+        return;
+      }
+      var authors = authorsStr.split(';').map(function(s){
+        s = s.trim();
+        var parts = s.split(',');
+        return { family: (parts[0]||s).trim(), given: (parts[1]||'').trim() };
+      });
+      var ref = {
+        id: uid('ref'),
+        order: draft.references.length + 1,
+        raw: authorsStr + ' (' + year + '). ' + title,
+        year: year,
+        doi: get('mref-doi'),
+        authors: authors,
+        title: title,
+        container: get('mref-container'),
+        volume: get('mref-volume'),
+        issue: get('mref-issue'),
+        pages: get('mref-pages'),
+        confidence: 'alta',
+        source: 'manual',
+        status: 'manual',
+        manualText: null,
+        queryGuess: title
+      };
+      classifyPeriod(ref, draft.yearMin, draft.yearMax);
+      draft.references.push(ref);
+      qs('#ref-add-manual-form').style.display = 'none';
+      renderReferences();
+      notify('Referência adicionada.', 'success');
+    },
+
+    'ref-format-all-doi': function(){
+      var withDoi = draft.references.filter(function(r){ return r.doi && r.confidence !== 'alta'; });
+      if(!withDoi.length){ notify('Nenhuma referência pendente com DOI para confirmar.', 'error'); return; }
+      notify('Confirmando metadados de ' + withDoi.length + ' referência(s)...', 'success');
+      var chain = Promise.resolve();
+      withDoi.forEach(function(ref){
+        chain = chain.then(function(){
+          return fetchDoiMetadata(ref.doi).then(function(meta){
+            ref.authors = meta.authors;
+            ref.year = meta.year || ref.year;
+            ref.title = meta.title;
+            ref.container = meta.container;
+            ref.volume = meta.volume;
+            ref.issue = meta.issue;
+            ref.pages = meta.pages;
+            ref.doi = meta.doi || ref.doi;
+            ref.confidence = 'alta';
+            ref.source = 'crossref-doi';
+            classifyPeriod(ref, draft.yearMin, draft.yearMax);
+          }).catch(function(){ /* mantém como estava */ }).then(function(){
+            return new Promise(function(res){ setTimeout(res, 250); });
+          });
+        });
+      });
+      chain.then(function(){
+        renderReferences();
+        notify('Concluído.', 'success');
+      });
+    },
+
+    'ai-improve-skeleton': function(){ aiImproveSkeleton(); },
+    'ai-apply-suggestion': function(){
+      var text = qs('#ai-suggestion-text');
+      if(text){
+        qs('#res-skeleton').value = text.value;
+        draft.skeletonText = text.value;
+        qs('#ai-preview-box').innerHTML = '';
+        notify('Sugestão aplicada ao esqueleto.', 'success');
+      }
+    },
+    'ai-discard-suggestion': function(){ qs('#ai-preview-box').innerHTML = ''; },
+
+    'save-project': function(){
+      if(draft.mode === 'A'){
+        draft.skeletonText = qs('#res-skeleton').value;
+      } else {
+        draft.bodyTextEdited = qs('#res-body').value;
+      }
+      draft.name = qs('#res-name').value || draft.name;
+      upsertProject(draft);
+      notify('Projeto salvo no seu navegador.', 'success');
+    },
+
+    'new-project': function(){
+      if(!confirm('Começar um novo projeto? Alterações não salvas serão perdidas.')) return;
+      showView('home');
+    },
+
+    'resume-project': function(btn){
+      var list = loadProjects();
+      var p = list.find(function(x){ return x.id === btn.dataset.id; });
+      if(!p) return;
+      draft = p;
+      refCandidates = {};
+      renderResult();
+      showView('result');
+    },
+
+    'delete-project': function(btn){
+      if(!confirm('Excluir este projeto do histórico? Essa ação não pode ser desfeita.')) return;
+      deleteProjectById(btn.dataset.id);
+      renderHistoryList();
+    },
+
+    'export-copy': function(){
+      var text = buildExportText();
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          notify('Texto copiado.', 'success');
+        }).catch(function(){ fallbackCopy(text); });
+      } else {
+        fallbackCopy(text);
+      }
+    },
+    'export-txt': function(){ downloadText(safeFilename() + '.txt', buildExportText()); },
+    'export-md': function(){ downloadText(safeFilename() + '.md', buildExportText()); },
+    'export-doc': function(){ downloadDoc(safeFilename() + '.doc', textToSimpleHtml(buildExportText())); }
+  };
+
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); notify('Texto copiado.', 'success'); }
+    catch(e){ notify('Não foi possível copiar automaticamente. Selecione e copie manualmente.', 'error'); }
+    document.body.removeChild(ta);
+  }
+
+  function renderManualRefForm(){
+    return '' +
+      '<div class="card">' +
+      '<label>Autor(es) — formato "Sobrenome, Nome"; separe vários por ponto e vírgula</label>' +
+      '<input type="text" id="mref-authors" placeholder="Ex.: Santos, Richard; Vieira, B. A.">' +
+      '<div class="grid-2">' +
+      '<div><label>Ano</label><input type="text" id="mref-year" placeholder="Ex.: 2023"></div>' +
+      '<div><label>DOI (opcional)</label><input type="text" id="mref-doi" placeholder="10.xxxx/xxxxx"></div>' +
+      '</div>' +
+      '<label>Título</label><input type="text" id="mref-title">' +
+      '<label>Periódico / veículo</label><input type="text" id="mref-container">' +
+      '<div class="grid-2">' +
+      '<div><label>Volume</label><input type="text" id="mref-volume"></div>' +
+      '<div><label>Número/Fascículo</label><input type="text" id="mref-issue"></div>' +
+      '</div>' +
+      '<label>Páginas</label><input type="text" id="mref-pages" placeholder="Ex.: 45-60">' +
+      '<div class="row end" style="margin-top:.8em;">' +
+      '<button type="button" class="primary small" data-act="ref-add-manual-submit">Adicionar referência</button>' +
+      '</div></div>';
+  }
+
+  /* ============================== BINDING DE CAMPOS ============================== */
+
+  function setBoundValue(path, value){
+    if(!draft) return;
+    if(path.indexOf('ref:') === 0){
+      var parts = path.split(':');
+      var refId = parts[1];
+      var field = parts[2];
+      var ref = findRefById(refId);
+      if(ref) ref[field] = value;
+      return;
+    }
+    draft[path] = value;
+    if(path === 'style'){
+      var panelId = draft.mode === 'A' ? 'style-panel-a' : 'style-panel-b';
+      renderStyleExtra(panelId);
+    }
+  }
+
+  function handleBind(e){
+    var el = e.target;
+    if(!el || !el.dataset) return;
+    var bind = el.dataset.bind;
+    if(!bind) return;
+    var value = el.type === 'checkbox' ? el.checked : el.value;
+    setBoundValue(bind, value);
+  }
+
+  document.addEventListener('input', handleBind);
+  document.addEventListener('change', handleBind);
+
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('[data-act]');
+    if(!btn) return;
+    var act = btn.dataset.act;
+    var fn = handlers[act];
+    if(!fn) return;
+    try{
+      fn(btn, e);
+    }catch(err){
+      console.error(err);
+      notify('Ocorreu um erro inesperado: ' + err.message, 'error');
+    }
+  });
+
+  qs('#byok-overlay').addEventListener('click', function(e){
+    if(e.target === qs('#byok-overlay')) closeByokModal();
+  });
+
+  qs('#fb-upload').addEventListener('change', function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      qs('#fb-texto').value = reader.result;
+      draft.textoBase = reader.result;
+      notify('Arquivo carregado no campo de texto.', 'success');
+    };
+    reader.onerror = function(){ notify('Não foi possível ler o arquivo.', 'error'); };
+    reader.readAsText(file);
+  });
+
+  /* ============================== INIT ============================== */
+
+  function init(){
+    applyTheme(localStorage.getItem(STORAGE_THEME) || 'light');
+    showView('home');
+  }
+
+  init();
+
+})();
+</script>
+</body>
+</html>
